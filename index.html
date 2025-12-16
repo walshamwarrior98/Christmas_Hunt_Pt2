@@ -1,0 +1,430 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>🎄 Christmas Memory Match (4×4)</title>
+<style>
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    color:#e5e7eb;
+    background:#081226;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:16px;
+    overflow-x:hidden;
+  }
+
+  /* Background layers */
+  .sky {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(1200px 700px at 50% -220px, #0b1836 0%, #091327 55%, #060e1d 100%),
+      linear-gradient(160deg, rgba(11,147,117,0.15), rgba(197,27,66,0.10));
+    z-index: -3;
+  }
+  .twinkle {
+    position: fixed; inset: 0; pointer-events:none;
+    background:
+      radial-gradient(2px 2px at 10% 20%, rgba(255,255,255,.14) 40%, transparent 60%),
+      radial-gradient(2px 2px at 70% 30%, rgba(255,255,255,.10) 40%, transparent 60%),
+      radial-gradient(2px 2px at 30% 80%, rgba(255,255,255,.12) 40%, transparent 60%),
+      radial-gradient(2px 2px at 85% 60%, rgba(255,255,255,.10) 40%, transparent 60%),
+      radial-gradient(1.5px 1.5px at 55% 15%, rgba(255,255,255,.10) 40%, transparent 60%);
+    z-index: -2;
+  }
+  .snow { position: fixed; inset: 0; pointer-events:none; z-index: -1; }
+  .flake {
+    position:absolute; top:-10px;
+    width:6px; height:6px; border-radius:50%;
+    background:rgba(255,255,255,.85);
+    box-shadow:0 0 6px rgba(255,255,255,.6);
+    filter: drop-shadow(0 0 2px rgba(255,255,255,.7));
+    animation: fall 9s linear infinite, drift 6s ease-in-out infinite;
+    opacity:.9;
+  }
+  @keyframes fall { to { transform: translateY(110vh); } }
+  @keyframes drift { 50% { transform: translateX(12px) translateY(55vh); } }
+  @media (prefers-reduced-motion: reduce) { .flake { animation: none; } }
+
+  /* App frame + lights */
+  .wrap{
+    width:100%;
+    max-width:560px;
+    background:#0f1a33;
+    border-radius:18px;
+    box-shadow:0 18px 48px rgba(0,0,0,.45);
+    padding:16px;
+    position:relative;
+  }
+  .lights {
+    pointer-events:none;
+    position:absolute; inset: -8px -8px auto -8px; height: 8px;
+    background:
+      radial-gradient(circle at 10% 50%, #ff5861 0 4px, transparent 5px),
+      radial-gradient(circle at 25% 50%, #ffd166 0 4px, transparent 5px),
+      radial-gradient(circle at 40% 50%, #7dd3fc 0 4px, transparent 5px),
+      radial-gradient(circle at 55% 50%, #a7f3d0 0 4px, transparent 5px),
+      radial-gradient(circle at 70% 50%, #f9a8d4 0 4px, transparent 5px),
+      radial-gradient(circle at 85% 50%, #facc15 0 4px, transparent 5px);
+    filter: blur(.3px) brightness(1.15);
+    animation: glow 2.8s ease-in-out infinite;
+  }
+  @keyframes glow { 0%,100% { filter: blur(.3px) brightness(1); } 50% { filter: blur(.3px) brightness(1.35); } }
+  @media (prefers-reduced-motion: reduce) { .lights { animation: none; } }
+
+  h1{ margin:0 0 8px 0; font-size:1.2rem; letter-spacing:.2px; display:flex; align-items:center; gap:.5rem; }
+  .sub{ color:#a8b3c7; font-size:.95rem; margin:6px 0 12px; }
+
+  .stats{ display:flex; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+  .stat{ background:#0a142a; border:1px solid #1b2a4d; padding:6px 10px; border-radius:10px; font-size:.95rem; }
+
+  /* Board */
+  .board{
+    width: 372px; /* 4*84 + 3*12 gap */
+    margin: 0 auto;
+    display:flex; flex-wrap:wrap; gap:12px; justify-content:center;
+    user-select:none; touch-action:manipulation;
+  }
+
+  /* Cards */
+  .tile{
+    position:relative; width:84px; height:84px;
+    border:none; background:transparent; padding:0; cursor:pointer; outline:none;
+    perspective:800px;
+  }
+  .face{
+    position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    border-radius:12px;
+    backface-visibility:hidden; -webkit-backface-visibility:hidden;
+    box-shadow:0 10px 22px rgba(0,0,0,.32);
+    transition:transform .32s ease, background .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .front{
+    background:
+      repeating-linear-gradient(45deg, #b91c1c 0 10px, #ffffff 10px 20px, #b91c1c 20px 30px, #ffffff 30px 40px);
+    border:1px solid #7f1d1d;
+    transform:rotateY(0deg);
+  }
+  .back{
+    background: linear-gradient(160deg, #0b1220 0%, #10213e 100%);
+    border:1px solid #1e335f;
+    transform:rotateY(180deg);
+    font-size:2.2rem;
+    text-shadow: 0 2px 6px rgba(0,0,0,.35);
+  }
+  .tile.flipped .front{ transform:rotateY(-180deg); }
+  .tile.flipped .back { transform:rotateY(0deg); }
+
+  .matched .back{
+    background: radial-gradient(120px 80px at 50% 40%, rgba(255,215,127,.22), transparent 50%),
+                linear-gradient(160deg, #0f2e1a 0%, #175034 100%);
+    border-color:#facc15;
+    box-shadow:0 12px 26px rgba(250,204,21,.32), 0 6px 16px rgba(0,0,0,.35);
+  }
+
+  .controls{ display:flex; justify-content:flex-end; margin-top:12px; gap:8px; }
+  .btn{ border:none; background:#16a34a; color:#fff; font-weight:700; font-size:.95rem; padding:10px 12px; border-radius:12px; }
+  .btn.alt{ background:#ef4444; }
+
+  .win{ margin-top:12px; background:#0b1220; border:1px solid #1f2937; border-radius:12px; padding:10px; display:none; }
+  .win.show{ display:block; }
+
+  .err{ margin-top:12px; background:#3b0d0d; color:#ffdada; border:1px solid #7f1d1d; border-radius:10px; padding:10px; font-size:.9rem; display:none; white-space:pre-wrap; }
+
+  /* Riddle overlay – fixed riddle, no answer shown */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    display: none; align-items: center; justify-content: center; padding: 16px;
+    z-index: 9990;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    max-width: 520px; width: 100%;
+    background: #0f1a33;
+    border: 1px solid #1b2a4d;
+    border-radius: 16px; padding: 16px;
+    box-shadow: 0 18px 48px rgba(0,0,0,.5);
+  }
+  .modal h2 { margin: 0 0 8px 0; font-size: 1.1rem; }
+  .riddle { font-size: 1rem; color: #e5e7eb; line-height: 1.45; }
+  .close-row { display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+
+  /* Toast for move-limit reset */
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: rgba(15, 26, 51, 0.95);
+    color: #e5e7eb;
+    border: 1px solid #1b2a4d;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: .95rem;
+    box-shadow: 0 10px 24px rgba(0,0,0,.35);
+    display:none;
+    z-index: 9991;
+  }
+  .toast.show { display:block; }
+
+  @media (max-width:400px){
+    .board{ width: 332px; gap:10px; }
+    .tile{ width:74px; height:74px; }
+  }
+</style>
+</head>
+<body>
+  <!-- Festive layers -->
+  <div class="sky" aria-hidden="true"></div>
+  <div class="twinkle" aria-hidden="true"></div>
+  <div class="snow" id="snow" aria-hidden="true"></div>
+
+  <div class="wrap" role="application" aria-label="Christmas Memory Match 4x4">
+    <div class="lights" aria-hidden="true"></div>
+
+    <h1>🎄 Christmas Memory</h1>
+
+    <div class="stats">
+      <div class="stat">⏱️ <strong id="time">00:00</strong></div>
+      <div class="stat">🧮 <strong id="moves">0</strong> / 25</div>
+    </div>
+
+    <div class="sub">Match all pairs in 25 moves to see the festive riddle!</div>
+
+    <div id="board" class="board" aria-live="polite"></div>
+
+    <div class="controls">
+      <button id="restartBtn" class="btn alt" type="button">🔄 Play Again</button>
+    </div>
+
+    <div id="winMsg" class="win">
+      🎉 Snow-tastic! You matched them all in <strong id="finalTime">00:00</strong> with <strong id="finalMoves">0</strong> moves.
+    </div>
+
+    <div id="errBox" class="err" aria-live="polite"></div>
+    <noscript><div class="err" style="display:block">JavaScript is disabled. Please enable it to play.</div></noscript>
+  </div>
+
+  <!-- Riddle Overlay (fixed riddle) -->
+  <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="riddleTitle">
+    <div class="modal">
+      <h2 id="riddleTitle">🎁 Your Festive Riddle</h2>
+      <!-- 👇 EDIT THIS SINGLE LINE to change the riddle target -->
+      <div id="riddleText" class="riddle">I sing when I’m hot, with a handle and a spout. Lift me off when I shout. What am I?</div>
+      <div class="close-row">
+        <button id="closeBtn" class="btn alt" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">Out of moves! Shuffling a new game…</div>
+
+<script>
+(function(){
+  function showError(msg){
+    var e=document.getElementById('errBox');
+    if(!e) return alert(msg);
+    e.style.display='block'; e.textContent='Error: '+msg;
+  }
+  function safe(fn){ try{ fn(); }catch(err){ showError(err && err.message ? err.message : String(err)); } }
+
+  if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', init); } else { init(); }
+
+  function init(){ safe(run); }
+
+  function run(){
+    var ICONS=['🎄','🎅','🦌','🎁','⛄','❄️','🕯️','🧦']; // 8 pairs
+
+    var board=document.getElementById('board');
+    var timeEl=document.getElementById('time');
+    var movesEl=document.getElementById('moves');
+    var winMsg=document.getElementById('winMsg');
+    var finalTimeEl=document.getElementById('finalTime');
+    var finalMovesEl=document.getElementById('finalMoves');
+    var restartBtn=document.getElementById('restartBtn');
+    var snowLayer=document.getElementById('snow');
+
+    /* Riddle elements */
+    var overlay=document.getElementById('overlay');
+    var riddleText=document.getElementById('riddleText');
+    var closeBtn=document.getElementById('closeBtn');
+
+    /* Toast for move limit */
+    var toast=document.getElementById('toast');
+
+    if(!board||!timeEl||!movesEl) throw new Error('Missing required DOM elements');
+
+    var cards=[], flipped=[], matchedCount=0, moves=0;
+    var timerId=null, startTime=null;
+    var MOVE_LIMIT=25;
+
+    function spawnSnow(){
+      var mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+      if (mq && mq.matches) return;
+      if (!snowLayer) return;
+      for(var i=0;i<40;i++){
+        var f=document.createElement('div'); f.className='flake';
+        f.style.left = Math.floor(Math.random()*100)+'%';
+        var size = 3 + Math.random()*5;
+        f.style.width=size+'px'; f.style.height=size+'px';
+        f.style.animationDelay = (Math.random()*-8)+'s';
+        var dur = 7 + Math.random()*6;
+        f.style.animationDuration = dur+'s, '+(5+Math.random()*5)+'s';
+        snowLayer.appendChild(f);
+      }
+    }
+
+    function pad(n){ return n<10?'0'+n:''+n; }
+    function fmt(ms){ var s=Math.floor(ms/1000), m=Math.floor(s/60); return pad(m)+':'+pad(s%60); }
+    function startTimer(){ stopTimer(); startTime=Date.now(); timerId=setInterval(function(){ timeEl.textContent=fmt(Date.now()-startTime); }, 500); }
+    function stopTimer(){ if(timerId){ clearInterval(timerId); timerId=null; } }
+
+    function shuffle(arr){
+      for(var i=arr.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)); var t=arr[i]; arr[i]=arr[j]; arr[j]=t; }
+      return arr;
+    }
+
+    function buildDeck(){
+      var deck=[]; for(var i=0;i<ICONS.length;i++){ deck.push({icon:ICONS[i]}); deck.push({icon:ICONS[i]}); }
+      shuffle(deck); for(var k=0;k<deck.length;k++){ deck[k].id=k; deck[k].matched=false; }
+      return deck;
+    }
+
+    function render(){
+      while(board.firstChild) board.removeChild(board.firstChild);
+      for(var i=0;i<cards.length;i++){
+        var c=cards[i];
+        var tile=document.createElement('button'); tile.className='tile'; tile.type='button';
+        tile.setAttribute('data-id', c.id); tile.setAttribute('data-icon', c.icon); tile.setAttribute('aria-label','Card');
+
+        var front=document.createElement('div'); front.className='face front';
+        var back=document.createElement('div'); back.className='face back'; back.textContent=c.icon;
+
+        tile.appendChild(front); tile.appendChild(back);
+        if(c.matched) tile.className+=' flipped matched';
+
+        (function(t){ t.addEventListener('click', function(){ onFlip(t); }); t.addEventListener('touchstart', function(){ onFlip(t); }, false); })(tile);
+        board.appendChild(tile);
+      }
+    }
+
+    function getCardByTile(tile){
+      var id=parseInt(tile.getAttribute('data-id'),10);
+      for(var i=0;i<cards.length;i++){ if(cards[i].id===id) return cards[i]; }
+      return null;
+    }
+
+    function onFlip(tile){
+      if(flipped.length===2) return;
+      if(tile.className.indexOf('flipped')!==-1) return;
+
+      if(!timerId) startTimer();
+
+      tile.className+=' flipped';
+      flipped.push(tile);
+
+      if(flipped.length===2){
+        moves++;
+        movesEl.textContent=''+moves;
+        setTimeout(checkPair, 460);
+      }
+    }
+
+    function snowburst(){
+      var rect=board.getBoundingClientRect();
+      var cx=rect.left+rect.width/2, cy=rect.top+rect.height/2+window.scrollY;
+      for(var i=0;i<20;i++){
+        var p=document.createElement('div');
+        p.style.position='absolute'; p.style.left=(cx)+'px'; p.style.top=(cy)+'px';
+        p.style.width='6px'; p.style.height='6px'; p.style.borderRadius='50%';
+        p.style.background='white'; p.style.boxShadow='0 0 6px rgba(255,255,255,.8)';
+        p.style.zIndex='9999'; document.body.appendChild(p);
+        (function(dot){
+          var ang=Math.random()*Math.PI*2, dist=40+Math.random()*80;
+          var tx=Math.cos(ang)*dist, ty=Math.sin(ang)*dist;
+          if (dot.animate) {
+            dot.animate([{transform:'translate(0,0)', opacity:1},{transform:'translate('+tx+'px,'+ty+'px)', opacity:0}], {duration:900, easing:'ease-out'});
+            setTimeout(function(){ if(dot && dot.parentNode) dot.parentNode.removeChild(dot); }, 950);
+          } else {
+            setTimeout(function(){ if(dot && dot.parentNode) dot.parentNode.removeChild(dot); }, 900);
+          }
+        })(p);
+      }
+    }
+
+    function showRiddle(){
+      // riddleText.textContent is already set in HTML. If you want to change it, edit the HTML line.
+      overlay.className = 'overlay show';
+    }
+    function hideRiddle(){ overlay.className = 'overlay'; }
+
+    function showToast(msg){
+      if(!toast) return;
+      toast.textContent = msg;
+      toast.className = 'toast show';
+      setTimeout(function(){ toast.className = 'toast'; }, 1600);
+    }
+
+    function enforceMoveLimit(){
+      if (moves >= 25 && matchedCount < cards.length){
+        setTimeout(function(){
+          showToast('Out of moves! Shuffling a new game…');
+          resetGame(true);
+        }, 200);
+      }
+    }
+
+    function checkPair(){
+      if(flipped.length!==2) return;
+      var a=flipped[0], b=flipped[1];
+      var da=getCardByTile(a), db=getCardByTile(b);
+
+      if(da && db && da.icon===db.icon){
+        da.matched=db.matched=true;
+        a.className+=' matched'; b.className+=' matched';
+        matchedCount+=2; flipped=[];
+        if(matchedCount===cards.length){
+          stopTimer();
+          finalTimeEl.textContent = timeEl.textContent;
+          finalMovesEl.textContent = ''+moves;
+          winMsg.className='win show';
+          snowburst();
+          setTimeout(showRiddle, 600);
+        } else {
+          enforceMoveLimit();
+        }
+      } else {
+        setTimeout(function(){
+          a.className=a.className.replace(/\s?flipped/g,'');
+          b.className=b.className.replace(/\s?flipped/g,'');
+          flipped=[];
+          enforceMoveLimit();
+        }, 320);
+      }
+    }
+
+    function resetGame(quick){
+      stopTimer(); timeEl.textContent='00:00';
+      moves=0; movesEl.textContent='0';
+      matchedCount=0; flipped=[]; winMsg.className='win';
+      hideRiddle();
+      cards=buildDeck(); render();
+    }
+
+    // Buttons
+    restartBtn.addEventListener('click', function(){ safe(resetGame); });
+    closeBtn.addEventListener('click', hideRiddle);
+    overlay.addEventListener('click', function(e){ if (e.target === overlay) hideRiddle(); });
+
+    // Init
+    resetGame();
+    spawnSnow();
+  }
+})();
+</script>
+</body>
